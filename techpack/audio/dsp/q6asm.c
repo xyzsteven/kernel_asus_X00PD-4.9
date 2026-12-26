@@ -13,6 +13,7 @@
  *
  */
 #include <linux/fs.h>
+#include <linux/moduleparam.h>
 #include <linux/mutex.h>
 #include <linux/wait.h>
 #include <linux/miscdevice.h>
@@ -219,6 +220,29 @@ static inline void q6asm_update_token(u32 *token, u8 session_id, u8 stream_id,
 	q6asm_set_flag_in_token(&asm_token, nowait_flag,
 				  ASM_CMD_NO_WAIT_OFFSET);
 	*token = asm_token.token;
+}
+
+/* PCM format override: 0 = follow the DSP image, 3 or 4 = force V3 or V4 */
+static int pcm_fmt_override;
+module_param(pcm_fmt_override, int, 0644);
+
+/*
+ * DSP images up to AVS 2.7 reject the V4 PCM format. They do not implement
+ * AVCS_CMD_GET_FWK_VERSION either, so rely on the older image id query.
+ */
+static uint32_t q6asm_pcm_fmt_ver(void)
+{
+	uint32_t id;
+
+	if (pcm_fmt_override == 3)
+		return PCM_MEDIA_FORMAT_V3;
+	if (pcm_fmt_override == 4)
+		return PCM_MEDIA_FORMAT_V4;
+
+	id = q6core_get_avs_image_id();
+	if (id == AVCS_CMDRSP_Q6_ID_2_6 || id == AVCS_CMDRSP_Q6_ID_2_7)
+		return PCM_MEDIA_FORMAT_V3;
+	return PCM_MEDIA_FORMAT_V4;
 }
 
 static inline uint32_t q6asm_get_pcm_format_id(uint32_t media_format_block_ver)
@@ -2985,7 +3009,7 @@ int q6asm_open_read_v4(struct audio_client *ac, uint32_t format,
 			uint16_t bits_per_sample, bool ts_mode)
 {
 	return __q6asm_open_read(ac, format, bits_per_sample,
-				 PCM_MEDIA_FORMAT_V4 /*media fmt block ver*/,
+				 q6asm_pcm_fmt_ver() /*media fmt block ver*/,
 				 ts_mode);
 }
 EXPORT_SYMBOL(q6asm_open_read_v4);
@@ -3270,6 +3294,10 @@ static int __q6asm_open_write(struct audio_client *ac, uint32_t format,
 		pr_err("%s: DSP returned error[%s]\n",
 				__func__, adsp_err_get_err_str(
 				atomic_read(&ac->cmd_state)));
+		pr_err_ratelimited("%s: perf_mode %d flags 0x%x topology 0x%x fmt 0x%x bps %d session %d\n",
+				__func__, ac->perf_mode, open.mode_flags,
+				open.postprocopo_id, open.dec_fmt_id,
+				open.bits_per_sample, ac->session);
 		rc = adsp_err_get_lnx_err_code(
 				atomic_read(&ac->cmd_state));
 		goto fail_cmd;
@@ -3325,7 +3353,7 @@ int q6asm_open_write_v4(struct audio_client *ac, uint32_t format,
 {
 	return __q6asm_open_write(ac, format, bits_per_sample,
 				  ac->stream_id, false /*gapless*/,
-				  PCM_MEDIA_FORMAT_V4 /*pcm_format_block_ver*/);
+				  q6asm_pcm_fmt_ver() /*pcm_format_block_ver*/);
 }
 EXPORT_SYMBOL(q6asm_open_write_v4);
 
@@ -3389,7 +3417,7 @@ int q6asm_stream_open_write_v4(struct audio_client *ac, uint32_t format,
 {
 	return __q6asm_open_write(ac, format, bits_per_sample,
 				  stream_id, is_gapless_mode,
-				  PCM_MEDIA_FORMAT_V4 /*pcm_format_block_ver*/);
+				  q6asm_pcm_fmt_ver() /*pcm_format_block_ver*/);
 }
 EXPORT_SYMBOL(q6asm_stream_open_write_v4);
 
@@ -5082,6 +5110,10 @@ int q6asm_enc_cfg_blk_pcm_format_support_v4(struct audio_client *ac,
 					    uint16_t endianness,
 					    uint16_t mode)
 {
+	if (q6asm_pcm_fmt_ver() == PCM_MEDIA_FORMAT_V3)
+		return __q6asm_enc_cfg_blk_pcm_v3(ac, rate, channels,
+						  bits_per_sample,
+						  sample_word_size);
 	return __q6asm_enc_cfg_blk_pcm_v4(ac, rate, channels,
 					   bits_per_sample, sample_word_size,
 					   endianness, mode);
@@ -6225,6 +6257,11 @@ int q6asm_media_format_block_pcm_format_support_v4(struct audio_client *ac,
 						   uint16_t endianness,
 						   uint16_t mode)
 {
+	if (q6asm_pcm_fmt_ver() == PCM_MEDIA_FORMAT_V3)
+		return q6asm_media_format_block_pcm_format_support_v3(ac,
+				rate, channels, bits_per_sample, stream_id,
+				use_default_chmap, channel_map,
+				sample_word_size);
 	if (!use_default_chmap && (channel_map == NULL)) {
 		pr_err("%s: No valid chan map and can't use default\n",
 			__func__);
@@ -6649,6 +6686,10 @@ int q6asm_media_format_block_multi_ch_pcm_v4(struct audio_client *ac,
 					     uint16_t endianness,
 					     uint16_t mode)
 {
+	if (q6asm_pcm_fmt_ver() == PCM_MEDIA_FORMAT_V3)
+		return __q6asm_media_format_block_multi_ch_pcm_v3(ac, rate,
+				channels, use_default_chmap, channel_map,
+				bits_per_sample, sample_word_size);
 	return __q6asm_media_format_block_multi_ch_pcm_v4(ac, rate, channels,
 							  use_default_chmap,
 							  channel_map,

@@ -14,6 +14,13 @@
 /* msm8937-audio */
 
 &int_codec {
+	/*
+	 * X00P does not use the WSA881x amplifiers (their i2c nodes are disabled).
+	 * Keeping these would make the sound card defer its probe forever.
+	 */
+	/delete-property/ asoc-wsa-codec-names;
+	/delete-property/ asoc-wsa-codec-prefixes;
+
 	qcom,msm-mbhc-hphl-swh = <1>;
 	qcom,msm-hs-micbias-type = "internal";
 	qcom,audio-routing =

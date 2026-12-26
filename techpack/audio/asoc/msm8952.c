@@ -3060,6 +3060,21 @@ codec_dai:
 		(dai_link[i].id == MSM_BACKEND_DAI_TERTIARY_MI2S_TX) ||
 		(dai_link[i].id == MSM_BACKEND_DAI_SENARY_MI2S_TX)) {
 			if (pdata->snd_card_val == INT_SND_CARD) {
+				/*
+				 * The senary (VI feedback) link is shared with
+				 * the digital-only card and has no codec table
+				 * of its own; give it one before filling it in.
+				 */
+				if (!dai_link[i].codecs) {
+					if (dai_link[i].id !=
+					    MSM_BACKEND_DAI_SENARY_MI2S_TX) {
+						ret = -EINVAL;
+						goto err;
+					}
+					dai_link[i].codec_dai_name = NULL;
+					dai_link[i].codecs = dlc_vifeed;
+					dai_link[i].num_codecs = CODECS_MAX;
+				}
 				index = of_property_match_string(
 						cdev->of_node,
 						"asoc-codec-names",

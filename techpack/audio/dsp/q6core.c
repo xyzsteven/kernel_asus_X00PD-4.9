@@ -232,6 +232,12 @@ static int parse_fwk_version_info(uint32_t *payload, uint16_t payload_size)
 	return 0;
 }
 
+/* Image id reported by DSPs which predate AVCS_CMD_GET_FWK_VERSION */
+static DEFINE_MUTEX(avs_image_lock);
+static uint32_t avs_image_id;
+static bool avs_image_resp_received;
+static bool avs_image_queried;
+
 static int32_t aprv2_core_fn_q(struct apr_client_data *data, void *priv)
 {
 	uint32_t *payload1;
@@ -363,6 +369,19 @@ static int32_t aprv2_core_fn_q(struct apr_client_data *data, void *priv)
 		q6core_lcl.cmd_resp_payload.cmdrsp_license_result.result
 								= payload1[0];
 		q6core_lcl.cmd_resp_received_flag = FLAG_CMDRSP_LICENSE_RESULT;
+		wake_up(&q6core_lcl.cmd_req_wait);
+		break;
+	case AVCS_GET_VERSIONS_RSP:
+		if (data->payload_size < 4 * sizeof(uint32_t)) {
+			pr_err("%s: payload has invalid size %d\n",
+				__func__, data->payload_size);
+			return -EINVAL;
+		}
+		payload1 = data->payload;
+		avs_image_id = payload1[3];
+		/* publish the id before waking up the reader */
+		smp_wmb();
+		avs_image_resp_received = true;
 		wake_up(&q6core_lcl.cmd_req_wait);
 		break;
 	case AVCS_CMDRSP_GET_FWK_VERSION:
@@ -668,6 +687,54 @@ int q6core_get_avcs_api_version_per_service(uint32_t service_id)
         return -EINVAL;
 }
 EXPORT_SYMBOL(q6core_get_avcs_api_version_per_service);
+
+/**
+ * q6core_get_avs_image_id -
+ *       to get the AVS image id (AVCS_CMDRSP_Q6_ID_*) of the running DSP
+ *
+ * Returns the image id, or 0 if the DSP did not report one
+ */
+uint32_t q6core_get_avs_image_id(void)
+{
+	struct apr_hdr cmd = {0};
+	uint32_t id = 0;
+	int ret;
+
+	mutex_lock(&avs_image_lock);
+	if (avs_image_queried)
+		goto done;
+
+	if (!q6core_is_adsp_ready()) {
+		pr_err("%s: ADSP is not ready to query version\n", __func__);
+		goto unlock;
+	}
+
+	cmd.hdr_field = APR_HDR_FIELD(APR_MSG_TYPE_SEQ_CMD,
+				APR_HDR_LEN(APR_HDR_SIZE), APR_PKT_VER);
+	cmd.pkt_size = sizeof(cmd);
+	cmd.opcode = AVCS_GET_VERSIONS;
+
+	avs_image_resp_received = false;
+	ret = apr_send_pkt(q6core_lcl.core_handle_q, (uint32_t *)&cmd);
+	if (ret < 0) {
+		pr_err("%s: failed to send apr packet, ret=%d\n",
+			__func__, ret);
+		goto unlock;
+	}
+	ret = wait_event_timeout(q6core_lcl.cmd_req_wait,
+				 avs_image_resp_received,
+				 msecs_to_jiffies(TIMEOUT_MS));
+	if (!ret)
+		pr_err("%s: no AVS image id from the DSP\n", __func__);
+	avs_image_queried = true;
+	pr_info("%s: AVS image id 0x%x\n", __func__, avs_image_id);
+done:
+	id = avs_image_id;
+unlock:
+	mutex_unlock(&avs_image_lock);
+	return id;
+}
+EXPORT_SYMBOL(q6core_get_avs_image_id);
 
 /**
  * core_set_license -
