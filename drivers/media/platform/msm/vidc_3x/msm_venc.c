@@ -4612,6 +4612,8 @@ int msm_venc_dqbuf(struct msm_vidc_inst *inst, struct v4l2_buffer *b)
 	}
 	mutex_lock(&q->lock);
 	rc = vb2_dqbuf(&q->vb2_bufq, b, true);
+	/* V4L2_QCOM_BUF_FLAG_IDRFRAME has the value vb2 uses for "last buffer" */
+	q->vb2_bufq.last_buffer_dequeued = false;
 	mutex_unlock(&q->lock);
 	if (rc)
 		dprintk(VIDC_DBG, "Failed to dqbuf, %d\n", rc);
