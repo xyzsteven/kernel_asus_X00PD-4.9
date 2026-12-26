@@ -847,7 +847,12 @@ long msm_ion_custom_ioctl(struct ion_client *client,
 				data.flush_data.offset;
 			end = start + data.flush_data.length;
 
-			if (check_vaddr_bounds(start, end)) {
+			/*
+			 * Older vendor camera libraries pass no address and
+			 * expect the operation to go through the handle.
+			 */
+			if (data.flush_data.vaddr &&
+			    check_vaddr_bounds(start, end)) {
 				pr_err("%s: virtual address %pK is out of bounds\n",
 				       __func__, data.flush_data.vaddr);
 				ret = -EINVAL;
