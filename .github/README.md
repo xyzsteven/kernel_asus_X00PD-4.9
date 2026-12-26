@@ -22,7 +22,8 @@ Tested on an Android 10 custom ROM with 3.18 vendor blobs.
 | Bluetooth audio (A2DP, AAC) | Working |
 | micro SD | Working, with intermittent tuning errors under investigation |
 | Suspend | Working, battery drain not measured |
-| 4G data, wired headset audio, GPS, hotspot | Not verified |
+| 4G data, Wi-Fi hotspot, wired headset playback | Working |
+| GPS | Receives satellite signals; a position fix is not verified yet |
 
 ## Main changes
 
