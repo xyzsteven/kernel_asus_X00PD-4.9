@@ -97,3 +97,32 @@
 		};
 	};
 };
+
+/* Flash currents from the 3.18 tree; the front LED is only rated for 300 mA. */
+&pmi8940_flash0 {
+	qcom,current = <800>;
+};
+
+&pmi8940_flash1 {
+	qcom,max-current = <300>;
+	qcom,current = <80>;
+};
+
+&pmi8940_switch {
+	qcom,current = <800>;
+};
+
+&pmi8940_torch0 {
+	qcom,current = <108>;
+};
+
+&pmi8940_torch1 {
+	qcom,current = <200>;
+};
+
+&flash_led {
+	pinctrl-names = "flash_led_enable", "flash_led_disable";
+	pinctrl-0 = <&rear_flash_led_enable>;
+	pinctrl-1 = <&rear_flash_led_disable>;
+	qcom,follow-otst2-rb-disabled;
+};
