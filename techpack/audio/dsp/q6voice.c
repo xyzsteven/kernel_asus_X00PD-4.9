@@ -4363,10 +4363,12 @@ static int voice_get_avcs_version_per_service(uint32_t service_id)
 		return -ENOMEM;
 
 	ret = q6core_get_service_version(service_id, ver_info, ver_size);
-	if (ret < 0)
+	if (ret == -EOPNOTSUPP)
+		ret = 0; /* AVS 2.7 cannot report versions: use the original API */
+	else if (ret < 0)
 		goto done;
-
-	ret = ver_info->services[0].api_version;
+	else
+		ret = ver_info->services[0].api_version;
 	common.is_avcs_version_queried = true;
 done:
 	kfree(ver_info);
