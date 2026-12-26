@@ -1156,6 +1156,11 @@ free_gpio:
         gpio_free(pdata->reset_gpio);
     if (gpio_is_valid(pdata->irq_gpio))
         gpio_free(pdata->irq_gpio);
+	/* avdd is shared with the touch controller which is really fitted */
+	if (!IS_ERR(avdd)) {
+		regulator_disable(avdd);
+		regulator_put(avdd);
+	}
     return err;
 
 }

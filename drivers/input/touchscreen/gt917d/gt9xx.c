@@ -3143,88 +3143,40 @@ static int reg_set_optimum_mode_check(struct regulator *reg, int load_uA)
 static int gtp_power_switch(struct i2c_client *client, int on)
 {
 	static struct regulator *avdd;
-	//static struct regulator *vcc_i2c;
+	static bool enabled;
 	int ret;
 
+	if (!avdd) {
+		struct regulator *reg = regulator_get(&client->dev, "avdd");
 
-	avdd = regulator_get(&client->dev, "avdd");
-	if (IS_ERR(avdd)) {
-		ret = PTR_ERR(avdd);
-		avdd = NULL;
-		dev_info(&client->dev,
-			"Regulator get failed avdd ret=%d\n", ret);
-		regulator_put(avdd);
-		return -EINVAL;
-	}
-	
-	if (!IS_ERR(avdd)) {
-		ret = regulator_set_voltage(avdd, 2800000,
-					   3000000);
-		if (ret) {
-			dev_err(&client->dev,
-				"Regulator set_vtg failed vdd ret=%d\n", ret);
-			 return -EINVAL;
+		if (IS_ERR(reg)) {
+			dev_err(&client->dev, "Regulator get failed avdd ret=%ld\n",
+				PTR_ERR(reg));
+			return PTR_ERR(reg);
 		}
 
-		
-		ret = reg_set_optimum_mode_check(avdd,
-			10000);
+		ret = regulator_set_voltage(reg, 2800000, 3000000);
+		if (!ret)
+			ret = reg_set_optimum_mode_check(reg, 10000);
 		if (ret < 0) {
-			dev_err(&client->dev,
-				"Regulator avdd set_opt failed rc=%d\n", ret);
-			 return -ENODEV;
-		}
-		ret = regulator_enable(avdd);
-		if (ret) {
-			dev_err(&client->dev,
-				"Regulator avdd enable failed ret=%d\n", ret);
-			return -ENODEV;
-		}
-	}	
-
-
-#if 0
-	if (!vdd_ana) {
-		vdd_ana = regulator_get(&client->dev, "vdd_ana");
-		if (IS_ERR(vdd_ana)) {
-			GTP_ERROR("regulator get of vdd_ana failed");
-			ret = PTR_ERR(vdd_ana);
-			vdd_ana = NULL;
+			dev_err(&client->dev, "Regulator avdd setup failed ret=%d\n", ret);
+			regulator_put(reg);
 			return ret;
 		}
+		avdd = reg;
 	}
 
-	if (!vcc_i2c) {
-		vcc_i2c = regulator_get(&client->dev, "vcc_i2c");
-		if (IS_ERR(vcc_i2c)) {
-			GTP_ERROR("regulator get of vcc_i2c failed");
-			ret = PTR_ERR(vcc_i2c);
-			vcc_i2c = NULL;
-			goto ERR_GET_VCC;
-		}
+	if (enabled == !!on)
+		return 0;
+
+	GTP_DEBUG("GTP power %s.", on ? "on" : "off");
+	ret = on ? regulator_enable(avdd) : regulator_disable(avdd);
+	if (ret) {
+		dev_err(&client->dev, "Regulator avdd switch failed ret=%d\n", ret);
+		return ret;
 	}
-#endif
-
-	if (on) {
-		GTP_DEBUG("GTP power on.");
-		ret = regulator_enable(avdd);
-		//udelay(2);
-		//ret = regulator_enable(vcc_i2c);
-	} else {
-		GTP_DEBUG("GTP power off.");
-		//ret = regulator_disable(vcc_i2c);
-		//udelay(2);
-		ret = regulator_disable(avdd);
-	}
-
-
-	return ret;
-
-#if 0
-ERR_GET_VCC:
-	regulator_put(avdd);
-	return ret;
-#endif
+	enabled = on;
+	return 0;
 }
 
 //hebiao@wind-mobi.com 20171119 end
@@ -3755,6 +3707,12 @@ static void goodix_ts_suspend(struct goodix_ts_data *ts)
     //  delay 48 + 10ms to ensure reliability    
     msleep(58);   
 	gt9xx_report_all_leave(ts);
+
+	/* A stalled controller survives a reset, so cut its power as well */
+	if (!ts->SMWP_enable) {
+		GTP_GPIO_OUTPUT(gtp_rst_gpio, 0);
+		gtp_power_switch(ts->client, 0);
+	}
 }
 
 /*******************************************************
@@ -3773,7 +3731,9 @@ static void goodix_ts_resume(struct goodix_ts_data *ts)
     	return;
     }
     GTP_INFO("System resume.");
-    
+
+	gtp_power_switch(ts->client, 1);
+	msleep(10);
     ret = gtp_wakeup_sleep(ts);
 #if GTP_GESTURE_WAKEUP
     doze_status = DOZE_DISABLED;
@@ -3874,6 +3834,7 @@ static int gtp_fb_notifier_callback(struct notifier_block *noti, unsigned long e
 		}
 		else if (*blank == FB_BLANK_POWERDOWN) {
 			GTP_DEBUG("Suspend by fb notifier.");
+			flush_work(&ts->touch_resume_work);
 			goodix_ts_suspend(ts);
 		}
         //qiancheng@wind-mobi.com 20180228 add for asus patch -e
