@@ -88,6 +88,7 @@
 	qcom,pmi8940@3 {
 
 		pmi8940_pwm: pwm@b000 {
+			status = "okay";
 			qcom,dtest-line = <1>;
 			qcom,dtest-output = <1>;
 		};
