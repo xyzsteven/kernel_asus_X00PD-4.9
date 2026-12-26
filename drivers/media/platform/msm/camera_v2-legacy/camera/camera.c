@@ -285,6 +285,9 @@ static int camera_v4l2_dqbuf(struct file *filep, void *fh,
 	mutex_lock(&sp->lock);
 	ret = vb2_dqbuf(&sp->vb2_q, pb, filep->f_flags & O_NONBLOCK);
 	mutex_unlock(&sp->lock);
+	/* 3.18 HAL reads the frame format (chroma downscaled or not) here */
+	if (!ret)
+		pb->reserved = pb->timecode.type;
 	return ret;
 }
 
