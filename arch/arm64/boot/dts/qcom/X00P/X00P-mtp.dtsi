@@ -182,3 +182,8 @@
 			};
 		};   
 };
+
+&sdhc_2 {
+	/* The X00P card slot switch is active high, unlike the MTP one */
+	cd-gpios = <&tlmm 67 0x0>;
+};
