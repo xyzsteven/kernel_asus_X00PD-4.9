@@ -109,6 +109,8 @@ extern u8 gup_init_update_proc(struct goodix_ts_data *);
 #if GTP_ESD_PROTECT
 static struct delayed_work gtp_esd_check_work;
 static struct workqueue_struct * gtp_esd_check_workqueue = NULL;
+/* Once per screen on: the chip needs over 5 s to start after a power cut */
+static bool gtp_power_cycled;
 static void gtp_esd_check_func(struct work_struct *);
 static s32 gtp_init_ext_watchdog(struct i2c_client *client);
 void gtp_esd_switch(struct i2c_client *, s32);
@@ -3707,12 +3709,6 @@ static void goodix_ts_suspend(struct goodix_ts_data *ts)
     //  delay 48 + 10ms to ensure reliability    
     msleep(58);   
 	gt9xx_report_all_leave(ts);
-
-	/* A stalled controller survives a reset, so cut its power as well */
-	if (!ts->SMWP_enable) {
-		GTP_GPIO_OUTPUT(gtp_rst_gpio, 0);
-		gtp_power_switch(ts->client, 0);
-	}
 }
 
 /*******************************************************
@@ -3732,8 +3728,7 @@ static void goodix_ts_resume(struct goodix_ts_data *ts)
     }
     GTP_INFO("System resume.");
 
-	gtp_power_switch(ts->client, 1);
-	msleep(10);
+	gtp_power_cycled = false;
     ret = gtp_wakeup_sleep(ts);
 #if GTP_GESTURE_WAKEUP
     doze_status = DOZE_DISABLED;
@@ -4045,6 +4040,15 @@ static s32 gtp_init_ext_watchdog(struct i2c_client *client)
     return gtp_i2c_write_no_rst(client, opr_buffer, 3);
 }
 
+/* A stalled chip still answers on I2C, but its raw sensor data is all zero */
+static bool gtp_scan_stalled(struct i2c_client *client)
+{
+	u8 buf[GTP_ADDR_LENGTH + 32] = {0x9B, 0xC0};
+
+	return gtp_i2c_read_no_rst(client, buf, sizeof(buf)) == 2 &&
+		!memchr_inv(buf + GTP_ADDR_LENGTH, 0, 32);
+}
+
 /*******************************************************
 Function:
     Esd protect function.
@@ -4113,6 +4117,11 @@ static void gtp_esd_check_func(struct work_struct *work)
             }
         }
     }
+	if (i < 3 && !gtp_power_cycled && gtp_scan_stalled(ts->client)) {
+		GTP_ERROR("Touch scanning stalled.");
+		gtp_power_cycled = true;
+		i = 3;
+	}
     if (i >= 3)
     {
     #if GTP_COMPATIBLE_MODE
@@ -4153,8 +4162,10 @@ static void gtp_esd_check_func(struct work_struct *work)
             gtp_i2c_write_no_rst(ts->client, esd_buf, 5);
             msleep(50);
 		#ifdef GTP_CONFIG_OF
+			/* Hold reset low so the chip is not fed through the pin */
+			GTP_GPIO_OUTPUT(gtp_rst_gpio, 0);
 			gtp_power_switch(ts->client, 0);
-			msleep(20);
+			msleep(100);
 			gtp_power_switch(ts->client, 1);
 			msleep(20);
 		#endif
