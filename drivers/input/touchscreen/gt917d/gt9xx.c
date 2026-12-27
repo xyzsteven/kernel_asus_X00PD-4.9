@@ -4100,6 +4100,9 @@ static void gtp_esd_check_func(struct work_struct *work)
 #endif
                 if ((chk_buf[2] == 0xAA) || (chk_buf[3] != 0xAA))
                 {
+					GTP_ERROR("Watchdog: 0x8040 = %02X %02X, then %02X %02X, scan stalled: %d",
+						  esd_buf[2], esd_buf[3], chk_buf[2], chk_buf[3],
+						  gtp_scan_stalled(ts->client));
                     i = 3;
                     break;
                 }
