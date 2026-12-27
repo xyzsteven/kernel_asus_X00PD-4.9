@@ -27,9 +27,6 @@ Tested on an Android 10 custom ROM with 3.18 vendor blobs.
 
 ## Known issues
 
-- **Touch:** in a 3-hour test the controller watchdog tripped after 1 of 165 screen-ons. The driver
-  power-cycled the chip, but the next check 2 seconds later failed too. The screen then went off, and
-  touch worked at the next screen on. The cause is unknown.
 - **eMMC:** earlier test builds sometimes blocked all storage I/O for 10 seconds or more. A workaround
   is in place and a 3-hour storage test showed no timeouts or data errors, but the root cause is unknown
   and the hang could not be reproduced on demand, so the workaround is not proven.
