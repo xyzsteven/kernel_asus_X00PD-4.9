@@ -5,8 +5,8 @@ It is based on [danascape/linux-asus-X00P-4.9](https://github.com/danascape/linu
 and runs with vendor blobs made for the stock 3.18 kernel.
 
 > [!WARNING]
-> This kernel has only been tested on one device, booted from RAM with `fastboot boot`.
-> It has never been flashed. Back up your data first and use it at your own risk.
+> This kernel has only been tested on one device. Back up your data and your boot partition first,
+> and use it at your own risk.
 
 ## Status
 
@@ -31,7 +31,9 @@ and Bluetooth audio with A2DP and AAC.
 ## KernelSU-Next
 
 This branch adds KernelSU-Next (`legacy` branch, commit `aff55cb161b4`) with manual hooks. Root access was tested
-with the v3.4.2 manager on a kernel booted from RAM. Do not use it together with Magisk.
+with the v3.4.2 manager app, which has to be installed separately. Modules are not tested.
+
+Uninstall Magisk before you install the KernelSU-Next zip. The zip stops if it finds Magisk.
 
 ## Main changes
 
@@ -56,10 +58,15 @@ make $MAKE_ARGS -j"$(nproc)" Image.gz-dtb
 
 The image is written to `out/arch/arm64/boot/Image.gz-dtb`.
 
-## Booting
+## Installing
 
-Repack the kernel into a boot image that matches your ROM. The tested image uses a Magisk
-ramdisk with this extra init script in `overlay.d/`:
+Use the zip files from the releases page with TWRP, on an Android 10 ROM:
+
+1. Back up the **Boot** partition in TWRP.
+2. Install the zip and reboot.
+
+The zip replaces only the kernel in the boot partition, so an installed Magisk is kept. It also adds
+`/vendor/etc/init/k49.rc`, which ROMs made for 3.18 need for USB and audio on this kernel:
 
 ```rc
 on boot
@@ -70,13 +77,7 @@ on property:vendor.usb.configfs=1
     setprop sys.usb.configfs 1
 ```
 
-Then boot it without flashing:
-
-```sh
-fastboot boot boot.img
-```
-
-A normal reboot returns to the installed kernel.
+To go back, restore the Boot backup. The extra file can stay.
 
 ## Credits
 
