@@ -909,6 +909,13 @@ static void sdhci_prepare_data(struct sdhci_host *host, struct mmc_command *cmd)
 			host->flags &= ~SDHCI_REQ_USE_DMA;
 
 		/*
+		 * While CMDQ is halted, the DMA of an EXT_CSD read can stall
+		 * with the whole block left in the FIFO, so read it by PIO.
+		 */
+		if (cmd->opcode == MMC_SEND_EXT_CSD && mmc_host_halt(host->mmc))
+			host->flags &= ~SDHCI_REQ_USE_DMA;
+
+		/*
 		 * FIXME: This doesn't account for merging when mapping the
 		 * scatterlist.
 		 *
