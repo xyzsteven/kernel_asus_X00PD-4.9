@@ -15,15 +15,18 @@ Tested on an Android 10 custom ROM with 3.18 vendor blobs.
 | Feature | Status |
 |---|---|
 | Boot, display, Wi-Fi, fingerprint, notification LED | Working |
-| Touch | Working, about 1 second after screen on |
+| Touch | Working |
 | Speaker, microphone, media playback | Working |
 | Front and rear camera, photo and video | Working |
-| Phone calls (tested on 2G) | Working |
-| Bluetooth audio (A2DP, AAC) | Working |
-| micro SD | Working at SDR104; passed write, read-back and sleep/wake tests. Earlier test builds had intermittent tuning errors |
-| Suspend | Working; 0.34% battery drain per hour over a 12.6-hour idle test |
+| Phone calls | Working |
+| Bluetooth audio | Working |
+| micro SD | Working |
+| Suspend | Working |
 | 4G data, Wi-Fi hotspot, wired headset playback | Working |
-| GPS | Receives satellite signals; a position fix is not verified yet |
+| GPS | Partly tested |
+
+GPS receives satellite signals, but a position fix is not verified yet. Phone calls were tested on 2G,
+and Bluetooth audio with A2DP and AAC.
 
 ## Main changes
 
