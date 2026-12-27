@@ -15,7 +15,7 @@ Tested on an Android 10 custom ROM with 3.18 vendor blobs.
 | Feature | Status |
 |---|---|
 | Boot, display, Wi-Fi, fingerprint, notification LED | Working |
-| Touch | Working, about 1 second after screen on. The controller rarely stops scanning; the driver now detects this and power-cycles it, but that recovery has not been triggered in testing yet |
+| Touch | Working, about 1 second after screen on. Rarely the controller stops working after screen on; see known issues |
 | Speaker, microphone, media playback | Working |
 | Front and rear camera, photo and video | Working |
 | Phone calls (tested on 2G) | Working |
@@ -24,6 +24,15 @@ Tested on an Android 10 custom ROM with 3.18 vendor blobs.
 | Suspend | Working; 0.34% battery drain per hour over a 12.6-hour idle test |
 | 4G data, Wi-Fi hotspot, wired headset playback | Working |
 | GPS | Receives satellite signals; a position fix is not verified yet |
+
+## Known issues
+
+- **Touch:** in a 3-hour test the controller watchdog tripped after 1 of 165 screen-ons. The driver
+  power-cycled the chip, but the next check 2 seconds later failed too. The screen then went off, and
+  touch worked at the next screen on. The cause is unknown.
+- **eMMC:** earlier test builds sometimes blocked all storage I/O for 10 seconds or more. A workaround
+  is in place and a 3-hour storage test showed no timeouts or data errors, but the root cause is unknown
+  and the hang could not be reproduced on demand, so the workaround is not proven.
 
 ## Main changes
 
