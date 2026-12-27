@@ -72,7 +72,7 @@ A normal reboot returns to the installed kernel.
 
 ## Credits
 
-- [danascape](https://github.com/danascape) for the X00P 4.9 kernel tree this work is based on
+- [danascape](https://github.com/danascape) for the StormBreaker X00P 4.9 kernel tree this work is based on
 - [Vhmit](https://github.com/Vhmit/android_kernel_asus_msm8937) for the 3.18 tree used as a reference
 - [asus-msm8937-devs](https://github.com/asus-msm8937-devs) for the MSM8937 4.9 kernel used as a reference
 - ASUS, Qualcomm / Code Aurora Forum, and the Linux kernel community
