@@ -25,6 +25,7 @@
 #ifdef KSU_KPROBES_HOOK
 #include <linux/kprobes.h>
 #endif
+#include <linux/magic.h>
 #include <linux/printk.h>
 #include <linux/types.h>
 #include <linux/uaccess.h>
@@ -276,6 +277,25 @@ static void ksu_initialize_selinux_tw_func(struct callback_head *cb)
 	kfree(cb);
 }
 
+/*
+ * With full disk encryption the first zygote runs on a temporary tmpfs /data.
+ * Watching directories there keeps it busy, vold cannot unmount it and the
+ * first boot hangs. Zygote is started again once the real /data is mounted.
+ */
+static bool data_is_tmpfs(void)
+{
+	struct path path;
+	bool tmpfs;
+
+	if (kern_path("/data", LOOKUP_FOLLOW, &path))
+		return false;
+	tmpfs = path.dentry->d_sb->s_magic == TMPFS_MAGIC;
+	path_put(&path);
+	if (tmpfs)
+		pr_info("exec zygote, /data is tmpfs, waiting\n");
+	return tmpfs;
+}
+
 // IMPORTANT NOTE: the call from execve_handler_pre WON'T provided correct value for envp and flags in GKI version
 int ksu_handle_execveat_ksud(int *fd, struct filename **filename_ptr,
 				struct user_arg_ptr *argv,
@@ -376,7 +396,8 @@ int ksu_handle_execveat_ksud(int *fd, struct filename **filename_ptr,
 	if (unlikely(first_zygote && !memcmp(filename->name, app_process,
 			     sizeof(app_process) - 1) && argv)) {
 		char buf[16];
-		if (check_argv(*argv, 1, "-Xzygote", buf, sizeof(buf))) {
+		if (check_argv(*argv, 1, "-Xzygote", buf, sizeof(buf)) &&
+		    !data_is_tmpfs()) {
 			pr_info("exec zygote, /data prepared, second_stage: %d\n",
 				init_second_stage_executed);
 			rcu_read_lock();
