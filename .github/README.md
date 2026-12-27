@@ -15,7 +15,7 @@ Tested on an Android 10 custom ROM with 3.18 vendor blobs.
 | Feature | Status |
 |---|---|
 | Boot, display, Wi-Fi, fingerprint, notification LED | Working |
-| Touch | Working; the controller could stop responding before its power was cut on screen off, still being tested |
+| Touch | Working, about 1 second after screen on. The controller rarely stops scanning; the driver now detects this and power-cycles it, but that recovery has not been triggered in testing yet |
 | Speaker, microphone, media playback | Working |
 | Front and rear camera, photo and video | Working |
 | Phone calls (tested on 2G) | Working |
