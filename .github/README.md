@@ -28,6 +28,11 @@ Tested on an Android 10 custom ROM with 3.18 vendor blobs.
 GPS receives satellite signals, but a position fix is not verified yet. Phone calls were tested on 2G,
 and Bluetooth audio with A2DP and AAC.
 
+## KernelSU-Next
+
+This branch adds KernelSU-Next (`legacy` branch, commit `aff55cb161b4`) with manual hooks. It has not been
+booted yet. Do not use it together with Magisk.
+
 ## Main changes
 
 - **Audio:** support the older AVS 2.7 ADSP firmware (PCM format V3, voice call setup).
@@ -78,6 +83,7 @@ A normal reboot returns to the installed kernel.
 - [danascape](https://github.com/danascape) for the StormBreaker X00P 4.9 kernel tree this work is based on
 - [Vhmit](https://github.com/Vhmit/android_kernel_asus_msm8937) for the 3.18 tree used as a reference
 - [asus-msm8937-devs](https://github.com/asus-msm8937-devs) for the MSM8937 4.9 kernel used as a reference
+- [KernelSU-Next](https://github.com/KernelSU-Next/KernelSU-Next) for the root support in this branch
 - ASUS, Qualcomm / Code Aurora Forum, and the Linux kernel community
 - [Claude](https://claude.com/claude-code) by Anthropic for help with debugging, development and documentation
 
