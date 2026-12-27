@@ -61,9 +61,13 @@ static void reset_avc_cache()
 	#if defined(KSU_COMPAT_USE_SELINUX_STATE)
 	u32 seqno = selinux_state.ss ? ++selinux_state.ss->latest_granting : 1;
 	#else
-	/* 4.9: no selinux_state; use a monotonic local seqno for AVC/policyload notifications */
-	static u32 ksu_avc_seqno = 1;
-	u32 seqno = ++ksu_avc_seqno;
+	/*
+	 * No selinux_state: use the security server's own counter. With a
+	 * private one the AVC sees every new decision as outdated and never
+	 * caches it.
+	 */
+	extern u32 latest_granting;
+	u32 seqno = ++latest_granting;
 	#endif
 
 #if ((!defined(KSU_COMPAT_USE_SELINUX_STATE)) || \

@@ -30,8 +30,8 @@ and Bluetooth audio with A2DP and AAC.
 
 ## KernelSU-Next
 
-This branch adds KernelSU-Next (`legacy` branch, commit `aff55cb161b4`) with manual hooks. It has not been
-booted yet. Do not use it together with Magisk.
+This branch adds KernelSU-Next (`legacy` branch, commit `aff55cb161b4`) with manual hooks. Root access was tested
+with the v3.4.2 manager on a kernel booted from RAM. Do not use it together with Magisk.
 
 ## Main changes
 

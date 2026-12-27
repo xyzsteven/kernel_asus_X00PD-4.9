@@ -87,7 +87,7 @@ int ss_initialized __aligned(0x1000) __attribute__((section(".bss_rtic")));
  * The sequence number only changes when a policy change
  * occurs.
  */
-static u32 latest_granting;
+u32 latest_granting;	/* not static: also used by KernelSU */
 
 /* Forward declaration. */
 static int context_struct_to_string(struct context *context, char **scontext,

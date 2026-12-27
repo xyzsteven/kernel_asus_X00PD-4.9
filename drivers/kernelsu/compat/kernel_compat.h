@@ -35,6 +35,19 @@ extern ssize_t ksu_kernel_read_compat(struct file *p, void *buf, size_t count,
 extern ssize_t ksu_kernel_write_compat(struct file *p, const void *buf,
 				       size_t count, loff_t *pos);
 
+/*
+ * Before 4.14 kernel_read() and kernel_write() take their arguments in a
+ * different order. Route every caller through the wrappers.
+ */
+#if LINUX_VERSION_CODE < KERNEL_VERSION(4, 14, 0) && !defined(KSU_COMPAT_IMPL)
+#ifndef KSU_OPTIONAL_KERNEL_READ
+#define kernel_read ksu_kernel_read_compat
+#endif
+#ifndef KSU_OPTIONAL_KERNEL_WRITE
+#define kernel_write ksu_kernel_write_compat
+#endif
+#endif
+
 #if LINUX_VERSION_CODE < KERNEL_VERSION(4, 10, 0) ||                           \
 	defined(CONFIG_IS_HW_HISI) || defined(CONFIG_KSU_ALLOWLIST_WORKAROUND)
 extern struct key *init_session_keyring;

@@ -9,6 +9,7 @@
 #include <linux/string.h>
 #include <linux/uaccess.h>
 
+#include "compat/kernel_compat.h"
 #include "klog.h" // IWYU pragma: keep
 #include "util.h"
 #include "preinit/preinit.h"

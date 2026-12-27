@@ -8,6 +8,7 @@
 #include <linux/uaccess.h>
 #include <linux/fdtable.h>
 #include "klog.h" // IWYU pragma: keep
+#define KSU_COMPAT_IMPL // uses the real kernel_read() and kernel_write()
 #include "kernel_compat.h"
 
 struct file *ksu_filp_open_compat(const char *filename, int flags, umode_t mode)

@@ -1,3 +1,4 @@
+#include "compat/kernel_compat.h"
 #include "ksu.h"
 #include "linux/cred.h"
 #include "linux/namei.h"
